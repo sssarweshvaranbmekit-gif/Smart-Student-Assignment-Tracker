@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Assignment Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f4f4;
+    }
+
+    header {
+      background: #4CAF50;
+      color: white;
+      text-align: center;
+      padding: 15px;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    input, button {
+      padding: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    .tasks {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task {
+      background: white;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .urgent {
+      border-left: 5px solid red;
+    }
+
+    .actions button {
+      margin-left: 5px;
+      background: #2196F3;
+    }
+
+    .delete {
+      background: red !important;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h2>📚 Assignment Tracker</h2>
+</header>
+
+<div class="container">
+
+  <form id="taskForm">
+    <input type="text" id="title" placeholder="Assignment Title" required>
+    <input type="text" id="subject" placeholder="Subject" required>
+    <input type="date" id="dueDate" required>
+    <button type="submit">Add Assignment</button>
+  </form>
+
+  <div class="tasks" id="taskList"></div>
+
+</div>
+
+<script>
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+  const form = document.getElementById("taskForm");
+  const taskList = document.getElementById("taskList");
+
+  function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  }
+
+  function renderTasks() {
+    taskList.innerHTML = "";
+
+    tasks.forEach((task, index) => {
+      const div = document.createElement("div");
+      div.className = "task";
+
+      // Deadline check
+      const today = new Date();
+      const due = new Date(task.dueDate);
+      const diff = (due - today) / (1000 * 60 * 60 * 24);
+
+      if (diff <= 1) {
+        div.classList.add("urgent");
+      }
+
+      div.innerHTML = `
+        <div>
+          <strong>${task.title}</strong><br>
+          ${task.subject} | Due: ${task.dueDate}
+        </div>
+        <div class="actions">
+          <button onclick="editTask(${index})">Edit</button>
+          <button class="delete" onclick="deleteTask(${index})">Delete</button>
+        </div>
+      `;
+
+      taskList.appendChild(div);
+    });
+  }
+
+  form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const title = document.getElementById("title").value.trim();
+    const subject = document.getElementById("subject").value.trim();
+    const dueDate = document.getElementById("dueDate").value;
+
+    // Validation
+    if (!title || !subject || !dueDate) {
+      alert("All fields are required!");
+      return;
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    if (dueDate < today) {
+      alert("Due date cannot be in the past!");
+      return;
+    }
+
+    tasks.push({ title, subject, dueDate });
+    saveTasks();
+    renderTasks();
+    form.reset();
+  });
+
+  function deleteTask(index) {
+    tasks.splice(index, 1);
+    saveTasks();
+    renderTasks();
+  }
+
+  function editTask(index) {
+    const task = tasks[index];
+
+    const newTitle = prompt("Edit Title", task.title);
+    const newSubject = prompt("Edit Subject", task.subject);
+    const newDate = prompt("Edit Due Date (YYYY-MM-DD)", task.dueDate);
+
+    if (newTitle && newSubject && newDate) {
+      tasks[index] = {
+        title: newTitle,
+        subject: newSubject,
+        dueDate: newDate
+      };
+      saveTasks();
+      renderTasks();
+    }
+  }
+
+  renderTasks();
+</script>
+
+</body>
+</html>
